@@ -1,10 +1,10 @@
 'use strict';
 require('dotenv').config();
 
-const express  = require('express');
-const cron     = require('node-cron');
-const path     = require('path');
-const fetch    = require('node-fetch');
+const express = require('express');
+const cron = require('node-cron');
+const path = require('path');
+const fetch = require('node-fetch');
 const {
   fetchLivePrice, pushPrice, getHistory,
   computeIndicators, computeSRLevels, computeVolume, computeHTF,
@@ -17,41 +17,46 @@ const {
 } = require('./engine');
 const { ensureHeaders, logTrade, logDailySummary } = require('./sheets');
 const { runWeeklyReview } = require('./weekly_review');
-const { initDB, saveTrade, saveEquity, saveDailySummary, loadTrades, loadEquityHistory, saveEngineState, loadEngineState } = require('./db');
+const {
+  initDB, saveTrade, saveEquity, saveDailySummary,
+  loadTrades, loadEquityHistory,
+  saveEngineState, loadEngineState,
+  savePriceHistory, loadPriceHistory,   // ← NEW: HTF persistence
+} = require('./db');
 
-const app  = express();
+const app = express();
 const PORT = process.env.PORT || 3000;
-const STARTING_BALANCE      = parseFloat(process.env.STARTING_BALANCE || 10000);
+const STARTING_BALANCE = parseFloat(process.env.STARTING_BALANCE || 10000);
 const ANALYSIS_INTERVAL_SEC = parseInt(process.env.ANALYSIS_INTERVAL_SECONDS || 20);
-const DAILY_LOSS_LIMIT      = parseFloat(process.env.DAILY_LOSS_LIMIT || 200);
+const DAILY_LOSS_LIMIT = parseFloat(process.env.DAILY_LOSS_LIMIT || 200);
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 const state = {
-  balance:            STARTING_BALANCE,
-  trades:             [],
-  openTrades:         [],
-  currentPrice:       0,
-  priceSource:        'unknown',
-  currentSpread:      0,
-  equityHistory:      [STARTING_BALANCE],
-  log:                [],
-  stats:              { skipped:0, buys:0, sells:0, tpHits:0, slHits:0, manualCloses:0, scalps:0, intradays:0, days:0, swings:0 },
-  startedAt:          new Date().toISOString(),
-  lastAnalysis:       null,
-  keepAliveHits:      0,
-  dbConnected:        false,
-  consecutiveWins:    0,
-  currentLotSize:     BASE_LOT,
-  dailyPL:            0,
-  dailyPaused:        false,
-  dailyResetDate:     new Date().toDateString(),
+  balance: STARTING_BALANCE,
+  trades: [],
+  openTrades: [],
+  currentPrice: 0,
+  priceSource: 'unknown',
+  currentSpread: 0,
+  equityHistory: [STARTING_BALANCE],
+  log: [],
+  stats: { skipped:0, buys:0, sells:0, tpHits:0, slHits:0, manualCloses:0, scalps:0, intradays:0, days:0, swings:0 },
+  startedAt: new Date().toISOString(),
+  lastAnalysis: null,
+  keepAliveHits: 0,
+  dbConnected: false,
+  consecutiveWins: 0,
+  currentLotSize: BASE_LOT,
+  dailyPL: 0,
+  dailyPaused: false,
+  dailyResetDate: new Date().toDateString(),
   performanceSummary: null,
-  srLevels:           null,
-  volumeData:         null,
-  htfData:            null,
-  lastSwingTrade:     null,
+  srLevels: null,
+  volumeData: null,
+  htfData: null,
+  lastSwingTrade: null,
 };
 
 function addLog(msg, type = 'info') {
@@ -64,8 +69,8 @@ function addLog(msg, type = 'info') {
 function checkDailyReset() {
   const today = new Date().toDateString();
   if (today !== state.dailyResetDate) {
-    state.dailyPL        = 0;
-    state.dailyPaused    = false;
+    state.dailyPL = 0;
+    state.dailyPaused = false;
     state.dailyResetDate = today;
     addLog('New day — daily P&L reset. Trading resumed.', 'info');
   }
@@ -73,22 +78,22 @@ function checkDailyReset() {
 
 function openPosition(decision, price) {
   const trade = {
-    id:         state.trades.length + state.openTrades.length + 1,
-    type:       decision.action,
-    tradeType:  decision.tradeType,
-    entry:      price,
-    tp:         decision.tp,
-    sl:         decision.sl,
-    lots:       decision.lots,
-    openTime:   new Date().toISOString(),
-    reason:     decision.reason,
+    id: state.trades.length + state.openTrades.length + 1,
+    type: decision.action,
+    tradeType: decision.tradeType,
+    entry: price,
+    tp: decision.tp,
+    sl: decision.sl,
+    lots: decision.lots,
+    openTime: new Date().toISOString(),
+    reason: decision.reason,
     confidence: decision.confidence,
     conditions: decision.conditions || [],
   };
   state.openTrades.push(trade);
   if (decision.action === 'buy') state.stats.buys++;
   else state.stats.sells++;
-  if (decision.tradeType === 'scalp')    state.stats.scalps++;
+  if (decision.tradeType === 'scalp') state.stats.scalps++;
   else if (decision.tradeType === 'intraday') state.stats.intradays++;
   else if (decision.tradeType === 'day') state.stats.days++;
   else state.stats.swings++;
@@ -96,18 +101,18 @@ function openPosition(decision, price) {
 }
 
 async function closePosition(trade, price, reason) {
-  const pips  = trade.type === 'buy' ? price - trade.entry : trade.entry - price;
-  const pl    = parseFloat((pips * 100 * trade.lots).toFixed(2));
+  const pips = trade.type === 'buy' ? price - trade.entry : trade.entry - price;
+  const pl = parseFloat((pips * 100 * trade.lots).toFixed(2));
   const isWin = pl > 0;
   const closed = { ...trade, exit: price, pl, isWin, closeTime: new Date().toISOString(), closeReason: reason };
   state.openTrades = state.openTrades.filter(t => t.id !== trade.id);
   state.trades.push(closed);
-  state.balance  = parseFloat((state.balance + pl).toFixed(2));
-  state.dailyPL  = parseFloat((state.dailyPL + pl).toFixed(2));
+  state.balance = parseFloat((state.balance + pl).toFixed(2));
+  state.dailyPL = parseFloat((state.dailyPL + pl).toFixed(2));
   state.equityHistory.push(state.balance);
 
   if (isWin) { state.consecutiveWins++; state.currentLotSize = getLotSize(state.consecutiveWins); }
-  else        { state.consecutiveWins = 0; state.currentLotSize = BASE_LOT; }
+  else { state.consecutiveWins = 0; state.currentLotSize = BASE_LOT; }
 
   recordOutcome(closed);
   state.performanceSummary = getPerformanceSummary();
@@ -123,9 +128,9 @@ async function closePosition(trade, price, reason) {
     addLog(`Daily loss limit -$${DAILY_LOSS_LIMIT} hit. Paused until tomorrow.`, 'error');
   }
 
-  if (reason === 'TP')      state.stats.tpHits++;
+  if (reason === 'TP') state.stats.tpHits++;
   else if (reason === 'SL') state.stats.slHits++;
-  else                      state.stats.manualCloses++;
+  else state.stats.manualCloses++;
 
   const selfNote = !isWin ? ` | AI recording loss: [${trade.conditions?.join(',')||''}]` : '';
   addLog(`EXIT ${closed.tradeType.toUpperCase()} ${closed.type.toUpperCase()} @ $${price} | ${reason} | P&L: ${pl>=0?'+':''}$${pl} | Daily: ${state.dailyPL>=0?'+':''}$${state.dailyPL}${selfNote}`, isWin ? 'win' : 'loss');
@@ -136,7 +141,7 @@ async function priceTick() {
   const result = await fetchLivePrice();
   const { price, source } = result;
   state.currentPrice = price;
-  state.priceSource  = source;
+  state.priceSource = source;
   if (result.spread) state.currentSpread = result.spread;
   pushPrice(price);
 
@@ -164,19 +169,28 @@ async function analysisCycle() {
     await priceTick();
     if (state.dailyPaused) { addLog(`Paused — daily limit. P&L: $${state.dailyPL}`, 'wait'); return; }
 
-    const price   = state.currentPrice;
+    const price = state.currentPrice;
     const history = getHistory();
-    const inds    = computeIndicators(price, history);
+    const inds = computeIndicators(price, history);
     const hourUTC = new Date().getUTCHours();
 
-    const sr  = computeSRLevels(price, history);
+    const sr = computeSRLevels(price, history);
     const vol = computeVolume(history);
     const htf = computeHTF(price, history);
-    state.srLevels   = sr;
+    state.srLevels = sr;
     state.volumeData = vol;
-    state.htfData    = htf;
+    state.htfData = htf;
 
     const extraData = { sr, vol, htf, spread: state.currentSpread };
+
+    // ── NEW: Persist price history every 5 minutes so HTF survives restarts ──
+    if (!global.lastPriceSave || Date.now() - global.lastPriceSave > 300000) {
+      global.lastPriceSave = Date.now();
+      const historySnapshot = getHistory();
+      if (historySnapshot.length > 50) {
+        savePriceHistory(historySnapshot.slice(-500)).catch(() => {});
+      }
+    }
 
     const runTradeType = async (tradeType) => {
       if (!state.openTrades.find(t => t.tradeType === tradeType)) {
@@ -215,12 +229,12 @@ async function analysisCycle() {
 
     state.lastAnalysis = {
       ts: new Date().toISOString(), price, hourUTC,
-      priceSource:     state.priceSource,
+      priceSource: state.priceSource,
       consecutiveWins: state.consecutiveWins,
-      currentLotSize:  state.currentLotSize,
-      dailyPL:         state.dailyPL,
-      dailyPaused:     state.dailyPaused,
-      sr:  { nearSupport: sr.nearSupport, nearResistance: sr.nearResistance, srStrength: sr.srStrength },
+      currentLotSize: state.currentLotSize,
+      dailyPL: state.dailyPL,
+      dailyPaused: state.dailyPaused,
+      sr: { nearSupport: sr.nearSupport, nearResistance: sr.nearResistance, srStrength: sr.srStrength },
       vol: { highVolume: vol.highVolume, lowVolume: vol.lowVolume, volumeScore: vol.volumeScore },
       htf: { htfBull: htf.htfBull, htfBear: htf.htfBear, h1_rsi: htf.h1_rsi },
       performance: state.performanceSummary,
@@ -393,6 +407,15 @@ async function start() {
     if (savedState) {
       mergePerformanceSnapshot(savedState);
       addLog(`[Perf] Restored: ${savedState.totalTrades} trades, ${savedState.consecutiveLosses} consec losses`, 'info');
+    }
+
+    // ── NEW: Reload price history so HTF is ready immediately after restart ──
+    const savedPrices = await loadPriceHistory();
+    if (savedPrices.length > 0) {
+      savedPrices.forEach(p => pushPrice(p));
+      addLog(`[STARTUP] Loaded ${savedPrices.length} prices from DB — HTF ready (htfHigh≠htfLow)`, 'info');
+    } else {
+      addLog('[STARTUP] No saved price history — HTF will build over ~4hrs of live ticks', 'info');
     }
 
     await ensureHeaders();

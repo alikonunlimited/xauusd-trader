@@ -75,6 +75,15 @@ async function initDB() {
       );
     `);
 
+    // ── NEW: price history table for HTF continuity across restarts ───────────
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS price_history (
+        id          SERIAL PRIMARY KEY,
+        price       NUMERIC NOT NULL,
+        recorded_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+
     console.log('[DB] Tables ready');
   } catch (err) {
     console.error('[DB] initDB error:', err.message);
@@ -225,8 +234,43 @@ async function loadEngineState() {
   }
 }
 
+// ── SAVE PRICE HISTORY (for HTF continuity across restarts) ──────────────────
+// Saves the most recent prices in bulk. Keeps only the last 5000 rows in DB
+// (~28 hours at 20s intervals) — enough for D1 HTF computation on restart.
+async function savePriceHistory(prices) {
+  if (!prices || !prices.length) return;
+  try {
+    // Prune old rows — keep last 5000
+    await pool.query(`
+      DELETE FROM price_history
+      WHERE id NOT IN (
+        SELECT id FROM price_history ORDER BY recorded_at DESC LIMIT 5000
+      )
+    `);
+    // Bulk insert new prices
+    const values = prices.map((p, i) => `($${i + 1})`).join(',');
+    await pool.query(`INSERT INTO price_history (price) VALUES ${values}`, prices);
+  } catch (err) {
+    console.error('[DB] savePriceHistory error:', err.message);
+  }
+}
+
+// ── LOAD PRICE HISTORY (on startup) ──────────────────────────────────────────
+async function loadPriceHistory() {
+  try {
+    const result = await pool.query(`
+      SELECT price FROM price_history ORDER BY recorded_at ASC
+    `);
+    return result.rows.map(r => parseFloat(r.price));
+  } catch (err) {
+    console.error('[DB] loadPriceHistory error:', err.message);
+    return [];
+  }
+}
+
 module.exports = {
   initDB, saveTrade, saveEquity, saveDailySummary,
   loadTrades, loadEquityHistory,
   saveEngineState, loadEngineState,
+  savePriceHistory, loadPriceHistory,
 };
