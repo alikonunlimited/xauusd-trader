@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 // â”€â”€ SELF-LEARNING PERFORMANCE TRACKER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // UPGRADE: Extended memory â€” tracks conditions by: win/loss, totalPL (not just count),
@@ -851,9 +851,14 @@ function computeHTF(price, history) {
   const d1High = d1_slice.length ? Math.max(...d1_slice) : htfHigh;
   const d1Low  = d1_slice.length ? Math.min(...d1_slice) : htfLow;
   const d1Mid  = (d1High + d1Low) / 2;
-  const htfZone = price * 0.002;
-  const nearHTFSupport    = [htfLow, d1Low, htfMid, d1Mid].some(lvl => Math.abs(price - lvl) < htfZone && price >= lvl);
-  const nearHTFResistance = [htfHigh, d1High, htfMid, d1Mid].some(lvl => Math.abs(price - lvl) < htfZone && price <= lvl);
+  const htfZone = price * 0.001;  // tightened: was 0.002 (~$7), now ~$3.60 — avoids mid-range dual-fire
+  const rawNearSupport    = [htfLow, d1Low].some(lvl => Math.abs(price - lvl) < htfZone && price >= lvl);
+  const rawNearResistance = [htfHigh, d1High].some(lvl => Math.abs(price - lvl) < htfZone && price <= lvl);
+  // Mutual exclusion: if both fire, prefer whichever level is closer
+  const supportDist    = rawNearSupport    ? Math.min(...[htfLow, d1Low].map(l => Math.abs(price - l)))    : Infinity;
+  const resistanceDist = rawNearResistance ? Math.min(...[htfHigh, d1High].map(h => Math.abs(price - h))) : Infinity;
+  const nearHTFSupport    = rawNearSupport    && (!rawNearResistance || supportDist <= resistanceDist);
+  const nearHTFResistance = rawNearResistance && (!rawNearSupport    || resistanceDist < supportDist);
   const htfBull = h1_bull && h4_bull && h1_rsi < 65;
   const htfBear = !h1_bull && !h4_bull && h1_rsi > 35;
   const fullBullAlign = d1_bull === true  && h4_bull && h1_bull;
