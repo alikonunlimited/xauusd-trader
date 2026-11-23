@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const { Pool } = require('pg');
 
@@ -7,7 +7,7 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false },
 });
 
-// ── CREATE TABLES IF NOT EXISTS ───────────────────────────────────────────────
+// â”€â”€ CREATE TABLES IF NOT EXISTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function initDB() {
   try {
     await pool.query(`
@@ -75,7 +75,7 @@ async function initDB() {
       );
     `);
 
-    // ── NEW: price history table for HTF continuity across restarts ───────────
+    // â”€â”€ NEW: price history table for HTF continuity across restarts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     await pool.query(`
       CREATE TABLE IF NOT EXISTS price_history (
         id          SERIAL PRIMARY KEY,
@@ -90,7 +90,7 @@ async function initDB() {
   }
 }
 
-// ── SAVE ONE TRADE ─────────────────────────────────────────────────────────────
+// â”€â”€ SAVE ONE TRADE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function saveTrade(trade) {
   try {
     await pool.query(`
@@ -109,7 +109,7 @@ async function saveTrade(trade) {
   }
 }
 
-// ── SAVE EQUITY SNAPSHOT ──────────────────────────────────────────────────────
+// â”€â”€ SAVE EQUITY SNAPSHOT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function saveEquity(balance) {
   try {
     await pool.query(`INSERT INTO equity_history (balance) VALUES ($1)`, [balance]);
@@ -118,7 +118,7 @@ async function saveEquity(balance) {
   }
 }
 
-// ── SAVE DAILY SUMMARY ────────────────────────────────────────────────────────
+// â”€â”€ SAVE DAILY SUMMARY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function saveDailySummary(data) {
   try {
     await pool.query(`
@@ -139,7 +139,7 @@ async function saveDailySummary(data) {
   }
 }
 
-// ── LOAD ALL TRADES (on startup) ──────────────────────────────────────────────
+// â”€â”€ LOAD ALL TRADES (on startup) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function loadTrades() {
   try {
     const result = await pool.query(`SELECT * FROM trades ORDER BY close_time ASC`);
@@ -165,7 +165,7 @@ async function loadTrades() {
   }
 }
 
-// ── LOAD EQUITY HISTORY (on startup) ─────────────────────────────────────────
+// â”€â”€ LOAD EQUITY HISTORY (on startup) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function loadEquityHistory() {
   try {
     const result = await pool.query(`SELECT balance FROM equity_history ORDER BY recorded_at ASC`);
@@ -176,7 +176,7 @@ async function loadEquityHistory() {
   }
 }
 
-// ── SAVE ENGINE PERFORMANCE STATE ─────────────────────────────────────────────
+// â”€â”€ SAVE ENGINE PERFORMANCE STATE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function saveEngineState(snapshot) {
   try {
     await pool.query(`
@@ -209,7 +209,7 @@ async function saveEngineState(snapshot) {
   }
 }
 
-// ── LOAD ENGINE PERFORMANCE STATE ─────────────────────────────────────────────
+// â”€â”€ LOAD ENGINE PERFORMANCE STATE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function loadEngineState() {
   try {
     const result = await pool.query(`SELECT * FROM engine_state WHERE id = 'engine_performance'`);
@@ -234,17 +234,17 @@ async function loadEngineState() {
   }
 }
 
-// ── SAVE PRICE HISTORY (for HTF continuity across restarts) ──────────────────
+// â”€â”€ SAVE PRICE HISTORY (for HTF continuity across restarts) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Saves the most recent prices in bulk. Keeps only the last 5000 rows in DB
-// (~28 hours at 20s intervals) — enough for D1 HTF computation on restart.
+// (~28 hours at 20s intervals) â€” enough for D1 HTF computation on restart.
 async function savePriceHistory(prices) {
   if (!prices || !prices.length) return;
   try {
-    // Prune old rows — keep last 5000
+    // Prune old rows â€” keep last 5000
     await pool.query(`
       DELETE FROM price_history
       WHERE id NOT IN (
-        SELECT id FROM price_history ORDER BY recorded_at DESC LIMIT 5000
+        SELECT id FROM price_history ORDER BY recorded_at DESC LIMIT 10000
       )
     `);
     // Bulk insert new prices
@@ -255,7 +255,7 @@ async function savePriceHistory(prices) {
   }
 }
 
-// ── LOAD PRICE HISTORY (on startup) ──────────────────────────────────────────
+// â”€â”€ LOAD PRICE HISTORY (on startup) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function loadPriceHistory() {
   try {
     const result = await pool.query(`

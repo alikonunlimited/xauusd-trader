@@ -1,7 +1,7 @@
-'use strict';
+﻿'use strict';
 
-// ── SELF-LEARNING PERFORMANCE TRACKER ────────────────────────────────────────
-// UPGRADE: Extended memory — tracks conditions by: win/loss, totalPL (not just count),
+// â”€â”€ SELF-LEARNING PERFORMANCE TRACKER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// UPGRADE: Extended memory â€” tracks conditions by: win/loss, totalPL (not just count),
 // combo tracking (condition pairs that fire together), hour/dow/priceZone patterns,
 // and a rolling 200-trade window instead of 20.
 const performance = {
@@ -81,14 +81,14 @@ function recordOutcome(trade) {
   const { type, tradeType, pl, isWin, conditions, openTime } = trade;
   const key = `${tradeType}_${type}`;
 
-  // ── byType (with PL weighting) ───────────────────────────────────────────────
+  // â”€â”€ byType (with PL weighting) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (performance.byType[key]) {
     if (isWin) performance.byType[key].wins++;
     else        performance.byType[key].losses++;
     performance.byType[key].totalPL += pl;
   }
 
-  // ── conditions (with PL weighting) ───────────────────────────────────────────
+  // â”€â”€ conditions (with PL weighting) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (conditions) {
     conditions.forEach(c => {
       if (performance.conditions[c]) {
@@ -98,7 +98,7 @@ function recordOutcome(trade) {
       }
     });
 
-    // ── Combo tracking (condition pairs that fire together) ───────────────────
+    // â”€â”€ Combo tracking (condition pairs that fire together) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Tracks which combinations of 2 conditions have best win rates
     for (let i = 0; i < conditions.length; i++) {
       for (let j = i + 1; j < conditions.length; j++) {
@@ -111,7 +111,7 @@ function recordOutcome(trade) {
     }
   }
 
-  // ── Hourly performance ────────────────────────────────────────────────────────
+  // â”€â”€ Hourly performance â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const hour = openTime ? new Date(openTime).getUTCHours() : new Date().getUTCHours();
   if (performance.byHour[hour]) {
     if (isWin) performance.byHour[hour].wins++;
@@ -119,7 +119,7 @@ function recordOutcome(trade) {
     performance.byHour[hour].totalPL += pl;
   }
 
-  // ── Day-of-week performance ───────────────────────────────────────────────────
+  // â”€â”€ Day-of-week performance â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const dow = openTime ? new Date(openTime).getUTCDay() : new Date().getUTCDay();
   if (performance.byDOW[dow]) {
     if (isWin) performance.byDOW[dow].wins++;
@@ -127,7 +127,7 @@ function recordOutcome(trade) {
     performance.byDOW[dow].totalPL += pl;
   }
 
-  // ── Price zone performance (rounded to nearest 25) ───────────────────────────
+  // â”€â”€ Price zone performance (rounded to nearest 25) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (trade.entry) {
     const zone = Math.round(trade.entry / 25) * 25;
     if (!performance.byPriceZone[zone]) performance.byPriceZone[zone] = { wins: 0, losses: 0, totalPL: 0 };
@@ -136,7 +136,7 @@ function recordOutcome(trade) {
     performance.byPriceZone[zone].totalPL += pl;
   }
 
-  // ── Rolling 200-trade window ──────────────────────────────────────────────────
+  // â”€â”€ Rolling 200-trade window â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   performance.recentTrades.push({ isWin, pl, type, tradeType, hour, dow, entry: trade.entry });
   if (performance.recentTrades.length > 200) performance.recentTrades.shift();
 
@@ -155,10 +155,10 @@ function recordOutcome(trade) {
   } catch(e) { /* db not ready yet */ }
 }
 
-// ── MARKET CONTEXT: Economic Calendar + DXY ──────────────────────────────────
+// â”€â”€ MARKET CONTEXT: Economic Calendar + DXY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Fetches upcoming high-impact news events and DXY direction every 30 minutes.
 // When a major event is <2hrs away, the engine tightens entry requirements.
-// DXY (USD strength) inversely correlates with gold — DXY up = gold down.
+// DXY (USD strength) inversely correlates with gold â€” DXY up = gold down.
 
 let _lastContextFetch = 0;
 
@@ -168,7 +168,7 @@ async function refreshMarketContext(currentPrice) {
   _lastContextFetch = now;
 
   try {
-    // ── Economic Calendar (Forex Factory JSON feed) ──────────────────────────
+    // â”€â”€ Economic Calendar (Forex Factory JSON feed) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const calUrl = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
     const calRes  = await fetch(calUrl, { timeout: 8000 }).catch(() => null);
     if (calRes && calRes.ok) {
@@ -183,13 +183,13 @@ async function refreshMarketContext(currentPrice) {
       performance.marketContext.newsEvents   = highImpact.map(e => ({ title: e.title, time: e.date, currency: e.country }));
       performance.marketContext.newsWarning  = highImpact.length > 0;
       if (highImpact.length > 0) {
-        console.log(`[Context] ⚠ ${highImpact.length} high-impact events near: ${highImpact.map(e=>e.title).join(', ')}`);
+        console.log(`[Context] âš  ${highImpact.length} high-impact events near: ${highImpact.map(e=>e.title).join(', ')}`);
       }
     }
-  } catch(e) { /* calendar unavailable — carry on */ }
+  } catch(e) { /* calendar unavailable â€” carry on */ }
 
   try {
-    // ── DXY Proxy (use EUR/USD as inverse proxy — available free) ────────────
+    // â”€â”€ DXY Proxy (use EUR/USD as inverse proxy â€” available free) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Higher EURUSD = weaker USD = gold bullish. Lower EURUSD = stronger USD = gold bearish.
     const dxyUrl = 'https://api.exchangerate-api.com/v4/latest/USD';
     const dxyRes  = await fetch(dxyUrl, { timeout: 8000 }).catch(() => null);
@@ -205,14 +205,14 @@ async function refreshMarketContext(currentPrice) {
         performance.marketContext._priorEUR = eur;
       }
     }
-  } catch(e) { /* DXY proxy unavailable — carry on */ }
+  } catch(e) { /* DXY proxy unavailable â€” carry on */ }
 
   performance.marketContext.lastUpdated = new Date().toISOString();
 }
 
-// ── PERFORMANCE PERSISTENCE (Postgres via db.js) ──────────────────────────────
-// getPerformanceSnapshot() — returns a plain object snapshot for saving
-// mergePerformanceSnapshot() — merges a saved snapshot back into live performance
+// â”€â”€ PERFORMANCE PERSISTENCE (Postgres via db.js) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// getPerformanceSnapshot() â€” returns a plain object snapshot for saving
+// mergePerformanceSnapshot() â€” merges a saved snapshot back into live performance
 // Both called by main.js on startup and after each trade via recordOutcome.
 
 function getPerformanceSnapshot() {
@@ -343,7 +343,7 @@ function getPriceZoneWeight(price) {
   return 0;
 }
 
-// ── ADAPTIVE TP/SL (ATR-based) ────────────────────────────────────────────────
+// â”€â”€ ADAPTIVE TP/SL (ATR-based) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Instead of fixed pip targets, TP/SL scale with recent market volatility (ATR).
 // Higher ATR = wider targets. Lower ATR = tighter. Prevents premature SL hits in
 // volatile sessions and avoids leaving money on the table in trending conditions.
@@ -380,6 +380,18 @@ function getAdaptiveTargets(tradeType, history) {
 }
 
 function getSizeMultiplier(confidence, tradeType = 'scalp') {
+  // Auto-reset consecutiveLosses after 2hr cooldown
+  if (performance.consecutiveLosses >= 15) {
+    if (_lastLossPauseTime === 0) _lastLossPauseTime = Date.now();
+    const pausedMs = Date.now() - _lastLossPauseTime;
+    if (pausedMs > 2 * 60 * 60 * 1000) {  // 2 hours
+      console.log(`[Engine] Auto-reset: ${performance.consecutiveLosses} losses, paused ${Math.round(pausedMs/60000)}min â€” resuming`);
+      performance.consecutiveLosses = 0;
+      _lastLossPauseTime = 0;
+    }
+  } else {
+    _lastLossPauseTime = 0;  // reset timer when not in loss streak
+  }
   const losses = performance.consecutiveLosses;
   // Longer-timeframe trades are less affected by scalp loss streaks
   const limit = tradeType === 'swing' ? 25 : tradeType === 'day' ? 22 : tradeType === 'intraday' ? 20 : 15;
@@ -409,7 +421,7 @@ function getPerformanceSummary() {
   };
 }
 
-// ── YOUR HISTORICAL PATTERNS ──────────────────────────────────────────────────
+// â”€â”€ YOUR HISTORICAL PATTERNS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const YOUR_PATTERNS = {
   bestHoursUTC:     [1, 5, 15],
   worstHoursUTC:    [2, 3, 4, 16, 19],
@@ -431,7 +443,7 @@ function getDominantDirection() {
   return buyWR >= sellWR ? 'buy' : 'sell';
 }
 
-// ── TIMEFRAME SLICE SIZES (bars at ~20s intervals) ────────────────────────────
+// â”€â”€ TIMEFRAME SLICE SIZES (bars at ~20s intervals) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // 1min  = 3 bars,  5min = 15, 15min = 45, 1hr = 180, 4hr = 720, Daily = 4320
 const TF = {
   m1:  3,
@@ -442,9 +454,9 @@ const TF = {
   d1:  4320,
 };
 
-// ── 30-DAY SWING BIAS (chart-based directional projection) ───────────────────
-// Updated from chart analysis: Nov 14 2026 — price at ~3,884 deep discount zone
-// Daily: massive downtrend from 4,200 → 3,860. Historical pattern + demand zone
+// â”€â”€ 30-DAY SWING BIAS (chart-based directional projection) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Updated from chart analysis: Nov 14 2026 â€” price at ~3,884 deep discount zone
+// Daily: massive downtrend from 4,200 â†’ 3,860. Historical pattern + demand zone
 // Projection: swing UP toward new highs over next 30 days
 // This bias is applied as a moderate bull lean that decays after 30 days,
 // then permanently replaced by MTF confirmation logic only.
@@ -454,7 +466,7 @@ const SWING_BIAS = {
   startDate:     new Date('2026-11-14T00:00:00Z'),
   endDate:       new Date('2026-12-14T00:00:00Z'),
   // Key levels from chart analysis (used to validate the bias is still intact)
-  invalidateBelow: 3799.56,       // daily structure low — if broken, bias is off
+  invalidateBelow: 3799.56,       // daily structure low â€” if broken, bias is off
   targetZones:   [3916.89, 3948.62, 3976.15, 4031.07, 4071.97, 4145.86, 4199.08],
   // Weight added to bull score while bias is active and price is above invalidation
   weight:        1.5,
@@ -466,11 +478,11 @@ function getSwingBias(currentPrice) {
   if (!SWING_BIAS.active) return { biasActive: false, biasDir: null, biasWeight: 0, inDiscountZone: false };
   const now = new Date();
   if (now > SWING_BIAS.endDate) {
-    SWING_BIAS.active = false; // bias expired — MTF confirmation takes over permanently
+    SWING_BIAS.active = false; // bias expired â€” MTF confirmation takes over permanently
     return { biasActive: false, biasDir: null, biasWeight: 0, inDiscountZone: false };
   }
   if (currentPrice < SWING_BIAS.invalidateBelow) {
-    // Structure broken — bias invalidated, switch to neutral
+    // Structure broken â€” bias invalidated, switch to neutral
     return { biasActive: false, biasDir: null, biasWeight: 0, inDiscountZone: false, invalidated: true };
   }
   const daysRemaining = (SWING_BIAS.endDate - now) / (1000 * 60 * 60 * 24);
@@ -488,12 +500,12 @@ function getSwingBias(currentPrice) {
   };
 }
 
-// ── MULTI-TIMEFRAME STRUCTURE ANALYSIS ───────────────────────────────────────
+// â”€â”€ MULTI-TIMEFRAME STRUCTURE ANALYSIS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Core concepts:
-//   Break of Structure (BOS): price closes beyond a previous swing high/low → trend continuation
-//   Change of Character (CHoCH): price closes beyond the OPPOSITE swing → trend reversal signal
-//   Liquidity Sweep: price briefly wicks beyond a swing high/low, then reverses → stop hunt complete
-//   Fair Value Gap (FVG): 3-candle imbalance — price tends to return to fill it
+//   Break of Structure (BOS): price closes beyond a previous swing high/low â†’ trend continuation
+//   Change of Character (CHoCH): price closes beyond the OPPOSITE swing â†’ trend reversal signal
+//   Liquidity Sweep: price briefly wicks beyond a swing high/low, then reverses â†’ stop hunt complete
+//   Fair Value Gap (FVG): 3-candle imbalance â€” price tends to return to fill it
 //   Premium/Discount zones: above midpoint of range = premium (look to sell), below = discount (look to buy)
 
 function buildBars(prices) {
@@ -553,7 +565,7 @@ function detectBreakOfStructure(bars) {
 
 function detectLiquiditySweep(bars) {
   // A liquidity sweep = price briefly wicks past a swing high/low then closes back inside
-  // This clears out stop orders → often precedes a strong reversal
+  // This clears out stop orders â†’ often precedes a strong reversal
   if (bars.length < 10) return { sweepBull: false, sweepBear: false };
 
   const { swingHighs, swingLows } = getSwingPoints(bars.slice(-30), 2);
@@ -636,7 +648,7 @@ function getPremiumDiscount(bars, currentPrice) {
   return { inPremium, inDiscount, equilibrium, pct, rangeHigh: high, rangeLow: low };
 }
 
-// ── FULL MULTI-TIMEFRAME STRUCTURE ANALYSIS ───────────────────────────────────
+// â”€â”€ FULL MULTI-TIMEFRAME STRUCTURE ANALYSIS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Runs structure analysis on all 6 timeframes and returns a unified signal
 function computeMTFStructure(currentPrice, history) {
   const result = {};
@@ -733,7 +745,7 @@ function computeMTFStructure(currentPrice, history) {
   };
 }
 
-// ── FAIR VALUE GAPS (legacy close-only version, kept for backwards compat) ────
+// â”€â”€ FAIR VALUE GAPS (legacy close-only version, kept for backwards compat) â”€â”€â”€â”€
 function detectFairValueGaps(history) {
   const fvgs = { bullish: [], bearish: [], nearBullishFVG: false, nearBearishFVG: false };
   if (history.length < 5) return fvgs;
@@ -748,7 +760,7 @@ function detectFairValueGaps(history) {
   return fvgs;
 }
 
-// ── SUPPORT / RESISTANCE (enhanced with daily/4H pivots) ──────────────────────
+// â”€â”€ SUPPORT / RESISTANCE (enhanced with daily/4H pivots) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function computeSRLevels(price, history) {
   if (history.length < 20) return { nearSupport: false, nearResistance: false, srStrength: 0 };
 
@@ -788,7 +800,7 @@ function computeSRLevels(price, history) {
   return { nearSupport, nearResistance, srStrength, highs, lows, htfPivots, nearestSupport, nearestResistance };
 }
 
-// ── VOLUME (with price-direction confirmation) ────────────────────────────────
+// â”€â”€ VOLUME (with price-direction confirmation) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function computeVolume(history) {
   if (history.length < 20) return { volumeScore: 0, highVolume: false, lowVolume: false, volumeTrend: 'neutral' };
 
@@ -817,12 +829,12 @@ function computeVolume(history) {
            priceChange5, priceChange10: history[history.length-1] - history[Math.max(0, history.length-10)] };
 }
 
-// ── MULTI-TIMEFRAME (HTF bias) ────────────────────────────────────────────────
+// â”€â”€ MULTI-TIMEFRAME (HTF bias) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function computeHTF(price, history) {
   if (history.length < 40) return { htfBull: null, htfBear: null, confirmed: false };
-  const h1_slice = history.slice(-40);
-  const h4_slice = history.slice(-Math.min(160, history.length));
-  const d1_slice = history.slice(-Math.min(480, history.length));
+  const h1_slice = history.slice(-180);                              // 1hr  @ 20s = 180 ticks
+  const h4_slice = history.slice(-Math.min(720,  history.length));  // 4hrs @ 20s = 720 ticks
+  const d1_slice = history.slice(-Math.min(4320, history.length));  // 24hrs @ 20s = 4320 ticks
   const avg = arr => arr.reduce((a, b) => a + b, 0) / arr.length;
   const h1_ma = avg(h1_slice), h4_ma = avg(h4_slice);
   const d1_ma = d1_slice.length >= 10 ? avg(d1_slice) : null;
@@ -851,7 +863,7 @@ function computeHTF(price, history) {
            nearHTFSupport, nearHTFResistance };
 }
 
-// ── SPREAD MONITOR ────────────────────────────────────────────────────────────
+// â”€â”€ SPREAD MONITOR â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 let spreadHistory = [];
 function updateSpread(bid, ask) {
   if (!bid || !ask) return;
@@ -878,8 +890,9 @@ const TRADE_TARGETS = {
 const MAX_LOSS_PER_TRADE    = 15;
 const MARKET_CLOSE_HOUR_UTC = 21;
 const MARKET_OPEN_HOUR_UTC  = 22;
-const MAX_HISTORY = 1000;
+const MAX_HISTORY = 6500;  // 36hrs @ 20s intervals â€” real D1 HTF window
 let priceHistory   = [];
+let _lastLossPauseTime = 0;  // tracks when loss-pause started for auto-reset
 let lastKnownPrice = 4289.68;
 
 function pushPrice(p) { priceHistory.push(p); if (priceHistory.length > MAX_HISTORY) priceHistory.shift(); }
@@ -887,7 +900,7 @@ function getHistory() { return [...priceHistory]; }
 
 const fetch = require('node-fetch');
 
-// ── PRICE FETCH ───────────────────────────────────────────────────────────────
+// â”€â”€ PRICE FETCH â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function fetchLivePrice() {
   try {
     const r = await fetch(
@@ -897,7 +910,7 @@ async function fetchLivePrice() {
     if (r.ok) {
       const d = await r.json();
       const p = parseFloat(d?.chart?.result?.[0]?.meta?.regularMarketPrice);
-      if (p > 1800 && p < 7000) { lastKnownPrice = p; console.log(`[Price] Yahoo Finance → $${p}`); return { price: p, source: 'Yahoo Finance' }; }
+      if (p > 1800 && p < 7000) { lastKnownPrice = p; console.log(`[Price] Yahoo Finance â†’ $${p}`); return { price: p, source: 'Yahoo Finance' }; }
     }
   } catch (e) { console.log(`[Price] Yahoo: ${e.message}`); }
 
@@ -951,7 +964,7 @@ async function fetchLivePrice() {
   return { price: parseFloat((lastKnownPrice + drift).toFixed(2)), source: 'simulated' };
 }
 
-// ── INDICATORS ────────────────────────────────────────────────────────────────
+// â”€â”€ INDICATORS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function computeIndicators(price, history) {
   const len = history.length;
   if (len < 5) return null;
@@ -975,13 +988,13 @@ function computeIndicators(price, history) {
   return { rsi, stoch, macd, momentum, vol, ma5, ma14, ma21, trend: price > ma14 ? 'bull' : 'bear', ema_align: ma5 > ma14 && ma14 > ma21 };
 }
 
-// ── SESSION QUALITY ───────────────────────────────────────────────────────────
+// â”€â”€ SESSION QUALITY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function isGoodSession() {
   const h = new Date().getUTCHours();
   return (h >= 7 && h <= 10) || (h >= 12 && h <= 16);
 }
 
-// ── ICC PATTERN ───────────────────────────────────────────────────────────────
+// â”€â”€ ICC PATTERN â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function detectICC(history) {
   if (history.length < 15) return { iccBull: false, iccBear: false };
   const recent = history.slice(-15);
@@ -996,7 +1009,7 @@ function detectICC(history) {
   return { iccBull, iccBear, firstMove, pullback, secondMove };
 }
 
-// ── SWING REENTRY ─────────────────────────────────────────────────────────────
+// â”€â”€ SWING REENTRY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function checkSwingReentry(price, history, direction, htf, vol) {
   if (!direction || !htf) return { shouldReenter: false };
   const aligned = direction === 'buy' ? htf.htfBull : htf.htfBear;
@@ -1005,14 +1018,14 @@ function checkSwingReentry(price, history, direction, htf, vol) {
   return { shouldReenter, reason: shouldReenter ? 'HTF aligned + volume confirmed reentry' : 'Conditions not met' };
 }
 
-// ── DECISION ENGINE ───────────────────────────────────────────────────────────
+// â”€â”€ DECISION ENGINE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp', extraData = {}) {
-  // Adaptive TP/SL from ATR — smarter targets based on current volatility
+  // Adaptive TP/SL from ATR â€” smarter targets based on current volatility
   const adaptiveTarget = getAdaptiveTargets(tradeType, priceHistory);
   const target = adaptiveTarget;
   const lots   = getLotSize(consecutiveWins);
 
-  // Refresh market context in background (news + DXY) — non-blocking
+  // Refresh market context in background (news + DXY) â€” non-blocking
   refreshMarketContext(price).catch(() => {});
 
   const now        = new Date();
@@ -1026,7 +1039,7 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
 
   const isMarketClosed = isSaturdayClosed || isSundayPreOpen || isDailyBreak || isFridayClose;
   if (isMarketClosed) {
-    return { action:'wait', tradeType, reason:`Market closed — ${isSaturdayClosed?'Saturday':isSundayPreOpen?'Sunday pre-open':isDailyBreak?'Daily break 5-6pm EST':'Friday close'}`, confidence:0, bullScore:0, bearScore:0 };
+    return { action:'wait', tradeType, reason:`Market closed â€” ${isSaturdayClosed?'Saturday':isSundayPreOpen?'Sunday pre-open':isDailyBreak?'Daily break 5-6pm EST':'Friday close'}`, confidence:0, bullScore:0, bearScore:0 };
   }
 
   const { spread } = extraData;
@@ -1036,7 +1049,7 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
   }
 
   const sizeM = getSizeMultiplier(0.5, tradeType);
-  if (sizeM === 0) return { action:'wait', tradeType, reason:`Paused — ${performance.consecutiveLosses} straight losses (${tradeType} limit)`, confidence:0, bullScore:0, bearScore:0 };
+  if (sizeM === 0) return { action:'wait', tradeType, reason:`Paused â€” ${performance.consecutiveLosses} straight losses (${tradeType} limit)`, confidence:0, bullScore:0, bearScore:0 };
 
   const makeDecision = (action, reason, conf, conditions) => {
     const sl_dist = Math.min(target.pips_sl, MAX_LOSS_PER_TRADE / (lots * 100));
@@ -1059,7 +1072,7 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
   if (dominantDir === 'buy'  && liveWR > YOUR_PATTERNS.breakEvenWinRate) { bull += 0.5; log.push(`Live bias: buy (${(liveWR*100).toFixed(0)}%WR)`); }
   if (dominantDir === 'sell' && liveWR > YOUR_PATTERNS.breakEvenWinRate) { bear += 0.5; log.push(`Live bias: sell (${(liveWR*100).toFixed(0)}%WR)`); }
 
-  // ── HTF Bias ─────────────────────────────────────────────────────────────────
+  // â”€â”€ HTF Bias â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const htf = extraData.htf || computeHTF(price, priceHistory);
   if (htf.htfBull)       { bull += getConditionWeight('htf_confirmed', 2); log.push('HTF bull'); activeConditions.push('htf_confirmed'); }
   else if (htf.htfBear)  { bear += getConditionWeight('htf_confirmed', 2); log.push('HTF bear'); activeConditions.push('htf_confirmed'); }
@@ -1069,7 +1082,7 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
   if (htf.nearHTFSupport)    { bull += getConditionWeight('htf_sr_support', 1.5);    log.push('Near HTF S'); activeConditions.push('htf_sr_support'); }
   if (htf.nearHTFResistance) { bear += getConditionWeight('htf_sr_resistance', 1.5); log.push('Near HTF R'); activeConditions.push('htf_sr_resistance'); }
 
-  // ── MTF Structure (the new engine) ───────────────────────────────────────────
+  // â”€â”€ MTF Structure (the new engine) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const mtf = extraData.mtf || computeMTFStructure(price, priceHistory);
 
   // MTF alignment (HTF + LTF agree = highest conviction entry)
@@ -1136,7 +1149,7 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
   if (mtf.h1Premium  && bull > bear) { bull -= 1; log.push('Caution: buying in premium'); }
   if (mtf.h1Discount && bear > bull) { bear -= 1; log.push('Caution: selling in discount'); }
 
-  // ── 30-Day Swing Bias (chart-projection: bull toward new highs, Nov 14 – Dec 14) ──
+  // â”€â”€ 30-Day Swing Bias (chart-projection: bull toward new highs, Nov 14 â€“ Dec 14) â”€â”€
   const swingBias = getSwingBias(price);
   if (swingBias.biasActive && swingBias.biasDir === 'bull') {
     bull += swingBias.biasWeight;
@@ -1144,22 +1157,22 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
     activeConditions.push('bias_bull');
     if (swingBias.inDiscountZone) {
       bull += 1.5; // extra weight when in the chart's identified discount zone
-      log.push(`In swing discount zone → next target ~${swingBias.nextTarget}`);
+      log.push(`In swing discount zone â†’ next target ~${swingBias.nextTarget}`);
       activeConditions.push('discount_zone');
     }
   } else if (swingBias.invalidated) {
-    bear += 1; // structure broke below 3799 — flip to caution
-    log.push('⚠ Swing bias invalidated (below 3799)');
+    bear += 1; // structure broke below 3799 â€” flip to caution
+    log.push('âš  Swing bias invalidated (below 3799)');
   }
   // After bias expires: MTF confirmation carries full weight (already scored above)
 
-  // ── S/R Levels ────────────────────────────────────────────────────────────────
+  // â”€â”€ S/R Levels â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const sr = extraData.sr || computeSRLevels(price, priceHistory);
   if (sr.nearSupport)    { bull += getConditionWeight('near_support', 1.5) * (sr.srStrength / 3); log.push(`Near S (str:${sr.srStrength})`); activeConditions.push('near_support'); }
   if (sr.nearResistance) { bear += getConditionWeight('near_resistance', 1.5) * (sr.srStrength / 3); log.push(`Near R (str:${sr.srStrength})`); activeConditions.push('near_resistance'); }
   if (!sr.nearSupport && !sr.nearResistance) { bull -= 0.5; bear -= 0.5; log.push('Mid-range'); }
 
-  // ── Volume Analysis ───────────────────────────────────────────────────────────
+  // â”€â”€ Volume Analysis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const vol = extraData.vol || computeVolume(priceHistory);
   if (vol.highVolume) {
     const w = getConditionWeight('high_volume', 1.5); bull += w; bear += w;
@@ -1170,16 +1183,16 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
   if (vol.risingWithPrice)  { bull += getConditionWeight('volume_confirming', 1.5); log.push('Vol confirms bull'); activeConditions.push('volume_confirming'); }
   if (vol.fallingWithPrice) { bear += getConditionWeight('volume_confirming', 1.5); log.push('Vol confirms bear'); activeConditions.push('volume_confirming'); }
   if (vol.divergingFromPrice) {
-    if (vol.priceChange5 > 0) { bull -= 1.5; log.push('Vol diverging↑'); activeConditions.push('volume_diverging'); }
-    else                      { bear -= 1.5; log.push('Vol diverging↓'); activeConditions.push('volume_diverging'); }
+    if (vol.priceChange5 > 0) { bull -= 1.5; log.push('Vol divergingâ†‘'); activeConditions.push('volume_diverging'); }
+    else                      { bear -= 1.5; log.push('Vol divergingâ†“'); activeConditions.push('volume_diverging'); }
   }
 
-  // ── Legacy FVG (near gap) ─────────────────────────────────────────────────────
+  // â”€â”€ Legacy FVG (near gap) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const fvgData = extraData.fvg || detectFairValueGaps(priceHistory);
   if (fvgData.nearBullishFVG) { bull += getConditionWeight('fvg_bullish', 1.5); log.push('In bullish FVG'); activeConditions.push('fvg_bullish'); }
   if (fvgData.nearBearishFVG) { bear += getConditionWeight('fvg_bearish', 1.5); log.push('In bearish FVG'); activeConditions.push('fvg_bearish'); }
 
-  // ── Standard Indicators ───────────────────────────────────────────────────────
+  // â”€â”€ Standard Indicators â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (rsi < 40)        { const w = getConditionWeight('rsi_oversold_bull', 2);    bull += w; log.push(`RSI bull ${rsi.toFixed(0)}`); activeConditions.push('rsi_oversold_bull'); }
   else if (rsi > 60)   { const w = getConditionWeight('rsi_overbought_bear', 2);  bear += w; log.push(`RSI bear ${rsi.toFixed(0)}`); activeConditions.push('rsi_overbought_bear'); }
   if (stoch < 30)      { const w = getConditionWeight('stoch_oversold_bull', 2);  bull += w; log.push('Stoch OS'); activeConditions.push('stoch_oversold_bull'); }
@@ -1191,24 +1204,24 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
   if (momentum > 0)    { const w = getConditionWeight('momentum_up', 1);   bull += w; activeConditions.push('momentum_up'); }
   else                 { const w = getConditionWeight('momentum_down', 1);  bear += w; activeConditions.push('momentum_down'); }
 
-  if (isWorst) { bull -= 1.5; bear -= 1.5; log.push('⚠ Worst hour'); activeConditions.push('worst_hour'); }
-  if (isBest)  { bull += 1;   bear += 1;   log.push('✓ Best hour');  activeConditions.push('best_hour'); }
+  if (isWorst) { bull -= 1.5; bear -= 1.5; log.push('âš  Worst hour'); activeConditions.push('worst_hour'); }
+  if (isBest)  { bull += 1;   bear += 1;   log.push('âœ“ Best hour');  activeConditions.push('best_hour'); }
 
-  // ── Learned hour weight (from actual trade outcomes by UTC hour) ─────────────
+  // â”€â”€ Learned hour weight (from actual trade outcomes by UTC hour) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const hourAdj = getHourWeight(hourUTC);
   if (hourAdj !== 0) {
     bull += hourAdj; bear += hourAdj;
     log.push(`Hour ${hourUTC} adj: ${hourAdj > 0 ? '+' : ''}${hourAdj.toFixed(1)}`);
   }
 
-  // ── Price zone confidence ─────────────────────────────────────────────────────
+  // â”€â”€ Price zone confidence â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const zoneAdj = getPriceZoneWeight(price);
   if (zoneAdj !== 0) {
     bull += zoneAdj; bear += zoneAdj;
     log.push(`Zone ~${Math.round(price/25)*25} adj: ${zoneAdj > 0 ? '+' : ''}${zoneAdj.toFixed(1)}`);
   }
 
-  // ── Combo bonuses (best condition pairs from history) ────────────────────────
+  // â”€â”€ Combo bonuses (best condition pairs from history) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Check top combos: MTF + liquidity sweep, BOS + HTF, discount + sweep
   const comboPairs = [
     ['mtf_aligned_bull','liquidity_sweep_bull'],
@@ -1229,24 +1242,24 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
     }
   }
 
-  // ── DXY Context (USD strength inversely correlates with gold) ────────────────
+  // â”€â”€ DXY Context (USD strength inversely correlates with gold) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const ctx = performance.marketContext;
   if (ctx.dxyBull === true)  {
-    bear += 1.5; log.push('DXY bull → gold bearish'); activeConditions.push('dxy_bull');
+    bear += 1.5; log.push('DXY bull â†’ gold bearish'); activeConditions.push('dxy_bull');
   } else if (ctx.dxyBull === false) {
-    bull += 1.5; log.push('DXY bear → gold bullish'); activeConditions.push('dxy_bear');
+    bull += 1.5; log.push('DXY bear â†’ gold bullish'); activeConditions.push('dxy_bear');
   }
 
-  // ── News Caution: raise the bar within 2hrs of high-impact events ────────────
+  // â”€â”€ News Caution: raise the bar within 2hrs of high-impact events â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (ctx.newsWarning) {
     bull -= 1; bear -= 1;
-    log.push(`⚠ News event near: ${ctx.newsEvents.map(e=>e.title).slice(0,2).join(', ')}`);
+    log.push(`âš  News event near: ${ctx.newsEvents.map(e=>e.title).slice(0,2).join(', ')}`);
     activeConditions.push('news_caution');
   }
 
-  // ── ATR volatility context ────────────────────────────────────────────────────
+  // â”€â”€ ATR volatility context â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (adaptiveTarget.atrRatio > 1.8) {
-    // Very high volatility — require higher conviction
+    // Very high volatility â€” require higher conviction
     log.push(`High volatility (ATR ${adaptiveTarget.atrRatio?.toFixed(1)}x)`);
     activeConditions.push('high_volatility');
   } else if (adaptiveTarget.atrRatio < 0.6) {
@@ -1262,17 +1275,17 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
   const buyPerf = performance.byType[`${tradeType}_buy`];
   if (buyPerf && (buyPerf.wins + buyPerf.losses) >= 5) {
     const wr = buyPerf.wins / (buyPerf.wins + buyPerf.losses);
-    if (wr > 0.5)  { bull += 1;   log.push(`AI: buy WR ${(wr*100).toFixed(0)}%✓`); }
-    if (wr < 0.3)  { bull -= 1.5; log.push(`AI: buy WR ${(wr*100).toFixed(0)}%✗`); }
+    if (wr > 0.5)  { bull += 1;   log.push(`AI: buy WR ${(wr*100).toFixed(0)}%âœ“`); }
+    if (wr < 0.3)  { bull -= 1.5; log.push(`AI: buy WR ${(wr*100).toFixed(0)}%âœ—`); }
   }
   const sellPerf = performance.byType[`${tradeType}_sell`];
   if (sellPerf && (sellPerf.wins + sellPerf.losses) >= 5) {
     const wr = sellPerf.wins / (sellPerf.wins + sellPerf.losses);
-    if (wr > 0.5)  { bear += 1;   log.push(`AI: sell WR ${(wr*100).toFixed(0)}%✓`); }
-    if (wr < 0.3)  { bear -= 1.5; log.push(`AI: sell WR ${(wr*100).toFixed(0)}%✗`); }
+    if (wr > 0.5)  { bear += 1;   log.push(`AI: sell WR ${(wr*100).toFixed(0)}%âœ“`); }
+    if (wr < 0.3)  { bear -= 1.5; log.push(`AI: sell WR ${(wr*100).toFixed(0)}%âœ—`); }
   }
 
-  // Higher bar when MTF structure is active — require stronger conviction
+  // Higher bar when MTF structure is active â€” require stronger conviction
   const hasMTFSignal = mtf.mtfAlignedBull || mtf.mtfAlignedBear || mtf.recentSweepBull || mtf.recentSweepBear;
   const topScore   = Math.max(bull, bear);
   const confidence = Math.min(topScore / 10, 1);
@@ -1284,33 +1297,33 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
   // - swing: requires full MTF alignment (D1+H4+H1); highest score threshold
   let minScore;
   if (tradeType === 'swing') {
-    // Swing needs full multi-timeframe alignment — only the best setups
+    // Swing needs full multi-timeframe alignment â€” only the best setups
     if (!htf.fullBullAlign && !htf.fullBearAlign) {
-      return { action:'wait', tradeType, reason:`Swing needs full HTF align (D1+H4+H1) | ${log.join(' · ')}`, confidence, bullScore:bull, bearScore:bear };
+      return { action:'wait', tradeType, reason:`Swing needs full HTF align (D1+H4+H1) | ${log.join(' Â· ')}`, confidence, bullScore:bull, bearScore:bear };
     }
     minScore = performance.consecutiveLosses >= 3 ? 8 : 7;
   } else if (tradeType === 'day') {
     // Day trades need at least basic HTF confirmation
     if (!htf.htfBull && !htf.htfBear) {
-      return { action:'wait', tradeType, reason:`Day trade needs HTF confirmation | ${log.join(' · ')}`, confidence, bullScore:bull, bearScore:bear };
+      return { action:'wait', tradeType, reason:`Day trade needs HTF confirmation | ${log.join(' Â· ')}`, confidence, bullScore:bull, bearScore:bear };
     }
     minScore = performance.consecutiveLosses >= 3 ? 7 : 5;
   } else if (tradeType === 'intraday') {
     // Intraday works best during London/NY sessions
     const goodSession = isGoodSession();
     if (!goodSession) {
-      return { action:'wait', tradeType, reason:`Intraday: outside London/NY session (hour ${hourUTCnow} UTC) | ${log.join(' · ')}`, confidence, bullScore:bull, bearScore:bear };
+      return { action:'wait', tradeType, reason:`Intraday: outside London/NY session (hour ${hourUTCnow} UTC) | ${log.join(' Â· ')}`, confidence, bullScore:bull, bearScore:bear };
     }
     minScore = performance.consecutiveLosses >= 3 ? 6 : 4;
   } else {
-    // scalp — original logic
+    // scalp â€” original logic
     minScore = performance.consecutiveLosses >= 3 ? 6 : hasMTFSignal ? 4 : 3;
   }
 
-  if (topScore < minScore) return { action:'wait', tradeType, reason:`Score ${topScore.toFixed(1)} < ${minScore} [${tradeType}] | ${log.join(' · ')}`, confidence, bullScore:bull, bearScore:bear };
+  if (topScore < minScore) return { action:'wait', tradeType, reason:`Score ${topScore.toFixed(1)} < ${minScore} [${tradeType}] | ${log.join(' Â· ')}`, confidence, bullScore:bull, bearScore:bear };
 
   const action = bull >= bear ? 'buy' : 'sell';
-  return makeDecision(action, `[${action.toUpperCase()}] B${bull.toFixed(1)}/S${bear.toFixed(1)} | ${log.join(' · ')}`, confidence, activeConditions);
+  return makeDecision(action, `[${action.toUpperCase()}] B${bull.toFixed(1)}/S${bear.toFixed(1)} | ${log.join(' Â· ')}`, confidence, activeConditions);
 }
 
 module.exports = {

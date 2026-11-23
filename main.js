@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 require('dotenv').config();
 
 const express = require('express');
@@ -21,7 +21,7 @@ const {
   initDB, saveTrade, saveEquity, saveDailySummary,
   loadTrades, loadEquityHistory,
   saveEngineState, loadEngineState,
-  savePriceHistory, loadPriceHistory,   // ← NEW: HTF persistence
+  savePriceHistory, loadPriceHistory,   // â† NEW: HTF persistence
 } = require('./db');
 
 const app = express();
@@ -72,7 +72,7 @@ function checkDailyReset() {
     state.dailyPL = 0;
     state.dailyPaused = false;
     state.dailyResetDate = today;
-    addLog('New day — daily P&L reset. Trading resumed.', 'info');
+    addLog('New day â€” daily P&L reset. Trading resumed.', 'info');
   }
 }
 
@@ -120,7 +120,7 @@ async function closePosition(trade, price, reason) {
   // Swing re-entry tracking
   if (closed.tradeType === 'swing' && closed.isWin) {
     state.lastSwingTrade = { direction: closed.type, closeTime: new Date(), closePrice: price };
-    addLog('Swing TP hit — monitoring for re-entry (Mom+HTF+Vol required)', 'info');
+    addLog('Swing TP hit â€” monitoring for re-entry (Mom+HTF+Vol required)', 'info');
   }
 
   if (state.dailyPL <= -DAILY_LOSS_LIMIT && !state.dailyPaused) {
@@ -147,7 +147,7 @@ async function priceTick() {
 
   const hourUTC = new Date().getUTCHours();
   if (hourUTC === MARKET_CLOSE_HOUR_UTC && state.openTrades.length > 0) {
-    addLog(`Market close — force closing ${state.openTrades.length} trades`, 'info');
+    addLog(`Market close â€” force closing ${state.openTrades.length} trades`, 'info');
     for (const trade of [...state.openTrades]) await closePosition(trade, price, 'MarketClose');
     return;
   }
@@ -167,7 +167,7 @@ async function analysisCycle() {
   try {
     checkDailyReset();
     await priceTick();
-    if (state.dailyPaused) { addLog(`Paused — daily limit. P&L: $${state.dailyPL}`, 'wait'); return; }
+    if (state.dailyPaused) { addLog(`Paused â€” daily limit. P&L: $${state.dailyPL}`, 'wait'); return; }
 
     const price = state.currentPrice;
     const history = getHistory();
@@ -183,12 +183,12 @@ async function analysisCycle() {
 
     const extraData = { sr, vol, htf, spread: state.currentSpread };
 
-    // ── NEW: Persist price history every 5 minutes so HTF survives restarts ──
-    if (!global.lastPriceSave || Date.now() - global.lastPriceSave > 300000) {
+    // â”€â”€ NEW: Persist price history every 5 minutes so HTF survives restarts â”€â”€
+    if (!global.lastPriceSave || Date.now() - global.lastPriceSave > 120000) {
       global.lastPriceSave = Date.now();
       const historySnapshot = getHistory();
       if (historySnapshot.length > 50) {
-        savePriceHistory(historySnapshot.slice(-500)).catch(() => {});
+        savePriceHistory(historySnapshot.slice(-4500)).catch(() => {});
       }
     }
 
@@ -217,7 +217,7 @@ async function analysisCycle() {
         if (reentry.shouldReenter) {
           const dec = decide(price, inds, hourUTC, state.consecutiveWins, 'swing', extraData);
           if (dec.action === state.lastSwingTrade.direction) {
-            addLog(`SWING RE-ENTRY — ${reentry.reason}`, 'trade');
+            addLog(`SWING RE-ENTRY â€” ${reentry.reason}`, 'trade');
             openPosition({ ...dec, reason: `[RE-ENTRY] ${dec.reason}` }, price);
             state.lastSwingTrade = null;
           }
@@ -346,7 +346,7 @@ app.post('/api/resetLosses', (req, res) => {
     const { resetLosses } = require('./engine');
     resetLosses();
     state.performanceSummary = getPerformanceSummary();
-    addLog('Consecutive loss counter reset — trading resumed', 'info');
+    addLog('Consecutive loss counter reset â€” trading resumed', 'info');
     res.json({ ok: true, message: 'Loss counter reset to 0' });
   } catch(e) {
     res.json({ ok: false, error: e.message });
@@ -355,7 +355,7 @@ app.post('/api/resetLosses', (req, res) => {
 
 app.get('/health',(req,res)=>res.json({ok:true,uptime:process.uptime(),trades:state.trades.length,balance:state.balance,dailyPL:state.dailyPL,dailyPaused:state.dailyPaused,priceSource:state.priceSource}));
 
-// ── Weekly self-review: every Sunday at midnight UTC ─────────────────────────
+// â”€â”€ Weekly self-review: every Sunday at midnight UTC â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 cron.schedule('0 0 * * 0', async () => {
   await runWeeklyReview(null, addLog);
 }, { timezone: 'UTC' });
@@ -375,11 +375,11 @@ cron.schedule('0 0 * * *',async()=>{
     best:Math.max(...pls).toFixed(2),worst:Math.min(...pls).toFixed(2),
   };
   await Promise.all([saveDailySummary(data),logDailySummary(state)]);
-  addLog(`Daily summary — ${todayTrades.length} trades, P&L: $${data.grossPL}`,'info');
+  addLog(`Daily summary â€” ${todayTrades.length} trades, P&L: $${data.grossPL}`,'info');
 },{timezone:'UTC'});
 
 async function start() {
-  console.log('XAU/USD AI Trader v4 — ICC Strategy (Trades By Sci) + Self-Learning');
+  console.log('XAU/USD AI Trader v4 â€” ICC Strategy (Trades By Sci) + Self-Learning');
   app.listen(PORT,'0.0.0.0',async()=>{
     console.log(`[Server] Port ${PORT}`);
     await initDB();
@@ -400,7 +400,7 @@ async function start() {
 
     // Seed AI weights from 1,494 historical trades before live learning takes over
     seedPerformanceFromHistory(require('./historical_seed.json'));
-    addLog('Historical seed loaded — AI pre-trained on 1,494 real trades', 'info');
+    addLog('Historical seed loaded â€” AI pre-trained on 1,494 real trades', 'info');
 
     // Restore AI learning from previous live sessions (takes priority over seed)
     const savedState = await loadEngineState();
@@ -409,13 +409,13 @@ async function start() {
       addLog(`[Perf] Restored: ${savedState.totalTrades} trades, ${savedState.consecutiveLosses} consec losses`, 'info');
     }
 
-    // ── NEW: Reload price history so HTF is ready immediately after restart ──
+    // â”€â”€ NEW: Reload price history so HTF is ready immediately after restart â”€â”€
     const savedPrices = await loadPriceHistory();
     if (savedPrices.length > 0) {
       savedPrices.forEach(p => pushPrice(p));
-      addLog(`[STARTUP] Loaded ${savedPrices.length} prices from DB — HTF ready (htfHigh≠htfLow)`, 'info');
+      addLog(`[STARTUP] Loaded ${savedPrices.length} prices from DB â€” HTF ready (htfHighâ‰ htfLow)`, 'info');
     } else {
-      addLog('[STARTUP] No saved price history — HTF will build over ~4hrs of live ticks', 'info');
+      addLog('[STARTUP] No saved price history â€” HTF will build over ~4hrs of live ticks', 'info');
     }
 
     await ensureHeaders();
