@@ -148,6 +148,10 @@ function decide(price, indicators, hourUTC) {
   let bull = 0, bear = 0;
   const log = [];
 
+  // ── EXTREME RSI BLOCK ── Prevent entries into exhausted momentum (mean-reversion risk)
+  if (rsi > 85) return { action: 'wait', reason: `RSI extreme overbought ${rsi.toFixed(1)} — no entry`, confidence: 0, bullScore: 0, bearScore: 0 };
+  if (rsi < 15) return { action: 'wait', reason: `RSI extreme oversold ${rsi.toFixed(1)} — no entry`, confidence: 0, bullScore: 0, bearScore: 0 };
+
   if (rsi < 32)        { bull += 2.5; log.push(`RSI oversold ${rsi.toFixed(1)}`); }
   else if (rsi > 68)   { bear += 2.5; log.push(`RSI overbought ${rsi.toFixed(1)}`); }
   else                 { log.push(`RSI neutral ${rsi.toFixed(1)}`); }
@@ -174,18 +178,18 @@ function decide(price, indicators, hourUTC) {
   }
 
   const confidence = Math.min(Math.max(bull, bear) / 9, 1);
-  const THRESHOLD  = 0.44;
+  const THRESHOLD  = 0.50; // raised from 0.44 — require stronger conviction before entry
 
   if (confidence < THRESHOLD) return { action: 'wait', reason: log.join(' · '), confidence, bullScore: bull, bearScore: bear };
 
   const tp_dist = Math.max(vol * 10, 6);
   const sl_dist = Math.max(vol * 5,  3);
 
-  if (bull >= bear && bull >= 4) {
+  if (bull >= bear && bull >= 5) {  // raised from 4 — fewer but higher-quality buys
     return { action: 'buy', reason: log.join(' · '), confidence, bullScore: bull, bearScore: bear,
       tp: parseFloat((price + tp_dist).toFixed(2)), sl: parseFloat((price - sl_dist).toFixed(2)), lots: 0.01 };
   }
-  if (bear > bull && bear >= 4) {
+  if (bear > bull && bear >= 5) {  // raised from 4 — fewer but higher-quality sells
     return { action: 'sell', reason: log.join(' · '), confidence, bullScore: bull, bearScore: bear,
       tp: parseFloat((price - tp_dist).toFixed(2)), sl: parseFloat((price + sl_dist).toFixed(2)), lots: 0.01 };
   }
