@@ -16,6 +16,10 @@ const {
   seedPerformanceFromHistory, getPerformanceSnapshot, mergePerformanceSnapshot,
 } = require('./engine');
 const { ensureHeaders, logTrade, logDailySummary } = require('./sheets');
+const setups = require('./setups');   // proven setups (2026-12-05)
+// TRADER_MODE=proven (default): trade only the tested setups in setups.js, fixed risk, capped.
+// TRADER_MODE=legacy: the old every-20-seconds scoring engine (kept, not erased).
+const TRADER_MODE = (process.env.TRADER_MODE || 'proven').toLowerCase();
 const { runWeeklyReview } = require('./weekly_review');
 const {
   initDB, saveTrade, saveEquity, saveDailySummary,
@@ -59,6 +63,12 @@ const state = {
   lastSwingTrade: null,
 };
 
+// Phone alert (ntfy) for proven-setup trades only — set NTFY_TOPIC on Render to turn it on; nothing is sent without it
+async function notify(title, msg, tags = 'chart_with_upwards_trend') {
+  const topic = process.env.NTFY_TOPIC; if (!topic) return;
+  try { await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, { method: 'POST', body: msg, headers: { Title: title, Tags: tags } }); } catch (e) { console.log(`[ntfy] ${e.message}`); }
+}
+
 function addLog(msg, type = 'info') {
   const entry = { ts: new Date().toISOString(), msg, type };
   state.log.unshift(entry);
@@ -89,6 +99,7 @@ function openPosition(decision, price) {
     reason: decision.reason,
     confidence: decision.confidence,
     conditions: decision.conditions || [],
+    rule: decision.rule, signalKey: decision.signalKey, expiresAt: decision.expiresAt, mode: TRADER_MODE,
   };
   state.openTrades.push(trade);
   if (decision.action === 'buy') state.stats.buys++;
@@ -97,6 +108,7 @@ function openPosition(decision, price) {
   else if (decision.tradeType === 'intraday') state.stats.intradays++;
   else if (decision.tradeType === 'day') state.stats.days++;
   else state.stats.swings++;
+  if (trade.rule) notify(`Paper trade: ${decision.action.toUpperCase()} gold (${setups.RULES[trade.rule].name})`, `Entry $${price} · stop $${decision.sl} · target $${decision.tp} · ${decision.lots} lots\n${String(decision.reason).replace(/ #key=\S+/, '')}\nPaper money only — forward test.`);
   addLog(`ENTER ${decision.tradeType.toUpperCase()} ${decision.action.toUpperCase()} @ $${price} | TP $${decision.tp} | SL $${decision.sl} | Lots ${decision.lots} | Conf ${(decision.confidence*100).toFixed(0)}%`, 'trade');
 }
 
@@ -111,7 +123,7 @@ async function closePosition(trade, price, reason) {
   state.dailyPL = parseFloat((state.dailyPL + pl).toFixed(2));
   state.equityHistory.push(state.balance);
 
-  if (isWin) { state.consecutiveWins++; state.currentLotSize = getLotSize(state.consecutiveWins); }
+  if (isWin) { state.consecutiveWins++; state.currentLotSize = TRADER_MODE === 'legacy' ? getLotSize(state.consecutiveWins) : BASE_LOT; }
   else { state.consecutiveWins = 0; state.currentLotSize = BASE_LOT; }
 
   recordOutcome(closed);
@@ -132,6 +144,7 @@ async function closePosition(trade, price, reason) {
   else if (reason === 'SL') state.stats.slHits++;
   else state.stats.manualCloses++;
 
+  if (trade.rule) notify(`Paper trade closed: ${isWin ? 'WIN' : 'LOSS'} ${pl >= 0 ? '+' : ''}$${pl}`, `${setups.RULES[trade.rule].name} ${trade.type.toUpperCase()} · ${reason} at $${price} · paper balance $${state.balance.toFixed(2)}`, isWin ? 'white_check_mark' : 'x');
   const selfNote = !isWin ? ` | AI recording loss: [${trade.conditions?.join(',')||''}]` : '';
   addLog(`EXIT ${closed.tradeType.toUpperCase()} ${closed.type.toUpperCase()} @ $${price} | ${reason} | P&L: ${pl>=0?'+':''}$${pl} | Daily: ${state.dailyPL>=0?'+':''}$${state.dailyPL}${selfNote}`, isWin ? 'win' : 'loss');
   await Promise.all([saveTrade(closed), saveEquity(state.balance), logTrade(closed)]);
@@ -143,12 +156,18 @@ async function priceTick() {
   state.currentPrice = price;
   state.priceSource = source;
   if (result.spread) state.currentSpread = result.spread;
+  if (source === 'simulated') return;   // never move the price history or hit a stop/target on a made-up price (all feeds down)
   pushPrice(price);
 
   const hourUTC = new Date().getUTCHours();
-  if (hourUTC === MARKET_CLOSE_HOUR_UTC && state.openTrades.length > 0) {
+  for (const trade of [...state.openTrades]) {
+    if (!trade.rule) continue;
+    const why = setups.mustClose(trade);
+    if (why) await closePosition(trade, price, why);
+  }
+  if (hourUTC === MARKET_CLOSE_HOUR_UTC && state.openTrades.some(t => !t.rule)) {
     addLog(`Market close â€” force closing ${state.openTrades.length} trades`, 'info');
-    for (const trade of [...state.openTrades]) await closePosition(trade, price, 'MarketClose');
+    for (const trade of [...state.openTrades]) if (!trade.rule) await closePosition(trade, price, 'MarketClose');
     return;
   }
 
@@ -160,6 +179,33 @@ async function priceTick() {
       if (price <= trade.tp) await closePosition(trade, price, 'TP');
       else if (price >= trade.sl) await closePosition(trade, price, 'SL');
     }
+  }
+}
+
+// ── PROVEN SETUPS cycle: looks for a tested setup only when a candle has just closed; otherwise waits ──
+state.proven = { mode: TRADER_MODE, lastCheck: null, lastSignals: [], lastSkip: null, candleError: null };
+async function provenCycle(price) {
+  const now = Date.now();
+  let candles;
+  try { candles = await setups.getCandles(now); state.proven.candleError = setups._cache().error; }
+  catch (e) { state.proven.candleError = e.message; addLog(`Proven setups: candle data unavailable (${e.message}) — no new trades`, 'wait'); return; }
+  const signals = setups.findSignals(candles, now);
+  state.proven.lastCheck = new Date(now).toISOString();
+  state.proven.lastSignals = signals.map(s => `${s.rule} ${s.dir}: ${s.why}`);
+  if (!signals.length) { state.stats.skipped++; return; }   // nothing set up — that is the normal state
+  const today = new Date().toISOString().slice(0, 10);
+  const all = [...state.trades, ...state.openTrades];
+  // signal ids survive restarts inside the saved reason text ("#key=..."); the database has no column for them
+  const keyOf = t => t.signalKey || ((String(t.reason || '').match(/#key=(\S+)/) || [])[1]);
+  const takenKeys = new Set(all.map(keyOf).filter(Boolean));
+  const isProven = t => t.rule || /#key=/.test(String(t.reason || ''));
+  const dayOf = t => { const d = new Date(t.openTime); return isNaN(d) ? '' : d.toISOString().slice(0, 10); };
+  const entriesToday = all.filter(t => isProven(t) && dayOf(t) === today).length;
+  for (const sig of signals) {
+    const p = setups.plan(sig, price, { priceSource: state.priceSource, openTrades: state.openTrades, takenKeys, entriesToday });
+    if (p.skip) { const msg = `${sig.rule}: ${p.skip}`; if (state.proven.lastSkip !== msg) addLog(`SETUP ${sig.rule} ${sig.dir.toUpperCase()} seen but skipped — ${p.skip}`, 'wait'); state.proven.lastSkip = msg; continue; }   // log each skip once, not every 20 s
+    openPosition(p.order, price);
+    takenKeys.add(sig.key);
   }
 }
 
@@ -204,13 +250,16 @@ async function analysisCycle() {
       }
     };
 
+    if (TRADER_MODE === 'proven') await provenCycle(price);
+    else {
     await runTradeType('scalp');
     await runTradeType('intraday');
     await runTradeType('day');
     await runTradeType('swing');
+    }
 
-    // Swing re-entry check
-    if (state.lastSwingTrade && !state.openTrades.find(t => t.tradeType === 'swing')) {
+    // Swing re-entry check (legacy mode only)
+    if (TRADER_MODE === 'legacy' && state.lastSwingTrade && !state.openTrades.find(t => t.tradeType === 'swing')) {
       const timeSinceClose = (Date.now() - state.lastSwingTrade.closeTime) / 1000 / 60;
       if (timeSinceClose < 60) {
         const reentry = checkSwingReentry(price, history, state.lastSwingTrade.direction, htf, vol);
@@ -319,6 +368,7 @@ app.get('/api/state', (req, res) => {
     dailyPL:state.dailyPL,dailyPaused:state.dailyPaused,dailyLossLimit:DAILY_LOSS_LIMIT,
     performanceSummary:state.performanceSummary,
     srLevels:state.srLevels,volumeData:state.volumeData,htfData:state.htfData,
+    mode:TRADER_MODE, proven:state.proven,
   });
 });
 
