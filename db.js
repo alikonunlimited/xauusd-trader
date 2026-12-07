@@ -259,7 +259,7 @@ async function savePriceHistory(prices) {
 async function loadPriceHistory() {
   try {
     const result = await pool.query(`
-      SELECT price FROM price_history ORDER BY recorded_at ASC
+      SELECT price FROM (SELECT id, price, recorded_at FROM price_history ORDER BY recorded_at DESC, id DESC LIMIT 10000) t ORDER BY recorded_at ASC, id ASC
     `);
     return result.rows.map(r => parseFloat(r.price));
   } catch (err) {

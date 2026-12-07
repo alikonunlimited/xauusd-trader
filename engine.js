@@ -830,26 +830,65 @@ function computeVolume(history) {
 }
 
 // â”€â”€ MULTI-TIMEFRAME (HTF bias) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// HTF windows are built from REAL 5-minute bars (Yahoo GC=F, refreshed every 5 min).
+// Before Dec 7 2026 they were counted in ticks assuming one tick per 20s, but priceTick
+// runs every 5s, so "H4" was really ~1 hour and "H1" ~15 minutes (htfHigh-htfLow was ~$5).
+// Fallback when bars are unavailable: ticks, counted with the real tick interval.
+const TICK_SEC = parseFloat(process.env.PRICE_TICK_SECONDS || 5);
+const HTF_BARS_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?interval=5m&range=5d';
+let htfBars = { closes: [], highs: [], lows: [], fetchedAt: 0, lastBarTs: 0 };
+async function refreshHTFBars(force = false) {
+  if (!force && Date.now() - htfBars.fetchedAt < 5 * 60 * 1000) return htfBars;
+  try {
+    const r = await fetch(HTF_BARS_URL, { headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' }, timeout: 8000 });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    const res = d?.chart?.result?.[0];
+    const q = res?.indicators?.quote?.[0] || {};
+    const ts = res?.timestamp || [];
+    const closes = [], highs = [], lows = [];
+    let lastBarTs = 0;
+    for (let i = 0; i < ts.length; i++) {
+      const c = q.close?.[i], h = q.high?.[i], l = q.low?.[i];
+      if (c > 1800 && c < 7000 && h > 1800 && l > 1800) { closes.push(c); highs.push(h); lows.push(l); lastBarTs = ts[i] * 1000; }
+    }
+    if (closes.length >= 60) htfBars = { closes, highs, lows, fetchedAt: Date.now(), lastBarTs };
+    else htfBars.fetchedAt = Date.now();
+  } catch (e) { console.log(`[HTF] bars: ${e.message}`); htfBars.fetchedAt = Date.now() - 4 * 60 * 1000; } // retry in ~1 min
+  return htfBars;
+}
+function htfBarsUsable() { return htfBars.closes.length >= 60 && Date.now() - htfBars.fetchedAt < 30 * 60 * 1000; }
+
 function computeHTF(price, history) {
-  if (history.length < 40) return { htfBull: null, htfBear: null, confirmed: false };
-  const h1_slice = history.slice(-180);                              // 1hr  @ 20s = 180 ticks
-  const h4_slice = history.slice(-Math.min(720,  history.length));  // 4hrs @ 20s = 720 ticks
-  const d1_slice = history.slice(-Math.min(4320, history.length));  // 24hrs @ 20s = 4320 ticks
   const avg = arr => arr.reduce((a, b) => a + b, 0) / arr.length;
-  const h1_ma = avg(h1_slice), h4_ma = avg(h4_slice);
-  const d1_ma = d1_slice.length >= 10 ? avg(d1_slice) : null;
+  let h1_closes, h4_closes, d1_closes, h4High, h4Low, dHigh, dLow, source;
+  if (htfBarsUsable()) {
+    const C = htfBars.closes, H = htfBars.highs, L = htfBars.lows;   // 5-minute bars
+    h1_closes = C.slice(-12); h4_closes = C.slice(-48); d1_closes = C.slice(-288);
+    h4High = Math.max(...H.slice(-48), price);  h4Low = Math.min(...L.slice(-48), price);
+    dHigh  = Math.max(...H.slice(-288), price); dLow  = Math.min(...L.slice(-288), price);
+    source = 'bars5m';
+  } else {
+    if (history.length < 40) return { htfBull: null, htfBear: null, confirmed: false, source: 'warming' };
+    const n = sec => Math.max(2, Math.round(sec / TICK_SEC));
+    h1_closes = history.slice(-n(3600)); h4_closes = history.slice(-n(4 * 3600)); d1_closes = history.slice(-n(24 * 3600));
+    h4High = Math.max(...h4_closes); h4Low = Math.min(...h4_closes);
+    dHigh  = Math.max(...d1_closes); dLow  = Math.min(...d1_closes);
+    source = 'ticks';
+  }
+  const h1_ma = avg(h1_closes), h4_ma = avg(h4_closes);
+  const d1_ma = d1_closes.length >= 10 ? avg(d1_closes) : null;
   const h1_bull = price > h1_ma, h4_bull = price > h4_ma;
   const d1_bull = d1_ma ? price > d1_ma : null;
-  const r = h1_slice;
+  const r = [...h1_closes, price];
   let g = 0, l = 0, gc = 0, lc = 0;
   for (let i = 1; i < r.length; i++) {
     const d = r[i] - r[i-1];
     if (d > 0) { g += d; gc++; } else { l += Math.abs(d); lc++; }
   }
   const h1_rsi = 100 - (100 / (1 + (gc ? g/gc : 0) / (lc ? l/lc : 0.001)));
-  const htfHigh = Math.max(...h4_slice), htfLow = Math.min(...h4_slice), htfMid = (htfHigh + htfLow) / 2;
-  const d1High = d1_slice.length ? Math.max(...d1_slice) : htfHigh;
-  const d1Low  = d1_slice.length ? Math.min(...d1_slice) : htfLow;
+  const htfHigh = h4High, htfLow = h4Low, htfMid = (htfHigh + htfLow) / 2;
+  const d1High = dHigh, d1Low = dLow;
   const d1Mid  = (d1High + d1Low) / 2;
   const htfZone = price * 0.001;  // tightened: was 0.002 (~$7), now ~$3.60 — avoids mid-range dual-fire
   const rawNearSupport    = [htfLow, d1Low].some(lvl => Math.abs(price - lvl) < htfZone && price >= lvl);
@@ -865,7 +904,8 @@ function computeHTF(price, history) {
   const fullBearAlign = d1_bull === false && !h4_bull && !h1_bull;
   return { htfBull, htfBear, h1_bull, h4_bull, d1_bull, h1_rsi, confirmed: htfBull || htfBear,
            fullBullAlign, fullBearAlign, htfHigh, htfLow, htfMid, d1High, d1Low, d1Mid,
-           nearHTFSupport, nearHTFResistance };
+           nearHTFSupport, nearHTFResistance, source,
+           htfRange: +(htfHigh - htfLow).toFixed(2), barsAgeMin: htfBars.fetchedAt ? Math.round((Date.now() - htfBars.fetchedAt) / 60000) : null };
 }
 
 // â”€â”€ SPREAD MONITOR â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -895,12 +935,14 @@ const TRADE_TARGETS = {
 const MAX_LOSS_PER_TRADE    = 15;
 const MARKET_CLOSE_HOUR_UTC = 21;
 const MARKET_OPEN_HOUR_UTC  = 22;
-const MAX_HISTORY = 6500;  // 36hrs @ 20s intervals â€” real D1 HTF window
+const MAX_HISTORY = 20000; // ~28hrs @ 5s ticks (fallback only; HTF uses 5m bars) â€” real D1 HTF window
 let priceHistory   = [];
 let _lastLossPauseTime = 0;  // tracks when loss-pause started for auto-reset
 let lastKnownPrice = 4289.68;
 
-function pushPrice(p) { priceHistory.push(p); if (priceHistory.length > MAX_HISTORY) priceHistory.shift(); }
+let pushCount = 0;
+function pushPrice(p) { priceHistory.push(p); pushCount++; if (priceHistory.length > MAX_HISTORY) priceHistory.shift(); }
+function getPushCount() { return pushCount; }
 function getHistory() { return [...priceHistory]; }
 
 const fetch = require('node-fetch');
@@ -1332,7 +1374,7 @@ function decide(price, indicators, hourUTC, consecutiveWins, tradeType = 'scalp'
 }
 
 module.exports = {
-  fetchLivePrice, pushPrice, getHistory,
+  fetchLivePrice, pushPrice, getHistory, getPushCount, refreshHTFBars,
   computeIndicators, computeSRLevels, computeVolume, computeHTF,
   computeMTFStructure,
   detectFairValueGaps, detectBreakOfStructure, detectLiquiditySweep,

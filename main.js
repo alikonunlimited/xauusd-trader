@@ -6,7 +6,7 @@ const cron = require('node-cron');
 const path = require('path');
 const fetch = require('node-fetch');
 const {
-  fetchLivePrice, pushPrice, getHistory,
+  fetchLivePrice, pushPrice, getHistory, getPushCount, refreshHTFBars,
   computeIndicators, computeSRLevels, computeVolume, computeHTF,
   decide, recordOutcome, getPerformanceSummary,
   detectICC, isGoodSession, checkSwingReentry,
@@ -222,6 +222,7 @@ async function analysisCycle() {
 
     const sr = computeSRLevels(price, history);
     const vol = computeVolume(history);
+    await refreshHTFBars();   // real 5m bars, cached 5 min
     const htf = computeHTF(price, history);
     state.srLevels = sr;
     state.volumeData = vol;
@@ -232,9 +233,13 @@ async function analysisCycle() {
     // â”€â”€ NEW: Persist price history every 5 minutes so HTF survives restarts â”€â”€
     if (!global.lastPriceSave || Date.now() - global.lastPriceSave > 120000) {
       global.lastPriceSave = Date.now();
+      // Save only the ticks added since the last save (it used to re-insert the last 4500 every time,
+      // filling the table with overlapping copies that came back out of order on restart).
       const historySnapshot = getHistory();
-      if (historySnapshot.length > 50) {
-        savePriceHistory(historySnapshot.slice(-4500)).catch(() => {});
+      const fresh = Math.min(getPushCount() - (global.lastSavedPushCount || 0), historySnapshot.length, 4500);
+      if (fresh > 0) {
+        global.lastSavedPushCount = getPushCount();
+        savePriceHistory(historySnapshot.slice(-fresh)).catch(() => {});
       }
     }
 
@@ -463,6 +468,7 @@ async function start() {
     const savedPrices = await loadPriceHistory();
     if (savedPrices.length > 0) {
       savedPrices.forEach(p => pushPrice(p));
+      global.lastSavedPushCount = getPushCount();   // these are already in the DB
       addLog(`[STARTUP] Loaded ${savedPrices.length} prices from DB â€” HTF ready (htfHighâ‰ htfLow)`, 'info');
     } else {
       addLog('[STARTUP] No saved price history â€” HTF will build over ~4hrs of live ticks', 'info');
